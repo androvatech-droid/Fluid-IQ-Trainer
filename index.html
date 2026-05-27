@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluid IQ Trainer v3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#111;padding:1.5rem;max-width:720px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.title{font-size:17px;font-weight:500}
+.streak-info{font-size:12px;color:#777}
+.level-badge{font-size:12px;padding:4px 12px;border-radius:12px;background:#e8e8e8;color:#555}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.stat{background:#ebebeb;border-radius:8px;padding:.65rem;text-align:center}
+.stat-val{font-size:21px;font-weight:500}
+.stat-lbl{font-size:11px;color:#777;margin-top:2px}
+.weak-bar{display:flex;gap:5px;margin-bottom:1rem;font-size:10px;color:#999}
+.weak-item{flex:1;background:#e8e8e8;border-radius:5px;padding:3px 5px;text-align:center;position:relative;overflow:hidden;min-width:0}
+.weak-fill{position:absolute;left:0;top:0;height:100%;background:#ffd0d0;border-radius:5px;z-index:0;transition:width .4s}
+.weak-label{position:relative;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:5px;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:5px 11px;border-radius:20px;font-size:12px;cursor:pointer;border:.5px solid #bbb;background:transparent;color:#666;transition:all .15s}
+.tab.active{background:#111;color:#fff;border-color:transparent}
+.timer-bar{height:3px;background:#ddd;border-radius:2px;margin-bottom:1rem;overflow:hidden}
+.timer-fill{height:100%;border-radius:2px;background:#111;transition:width .1s linear}
+.qcard{background:#fff;border:.5px solid #ddd;border-radius:12px;padding:1.5rem;margin-bottom:.75rem;min-height:200px}
+.q-type{font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem}
+.q-content{font-size:15px;color:#111;line-height:1.7}
+.options{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:.75rem}
+.option{padding:.65rem 1rem;border-radius:8px;border:.5px solid #ccc;cursor:pointer;font-size:14px;color:#111;background:#fff;transition:all .15s;text-align:left}
+.option:hover:not(:disabled){background:#f0f0f0;border-color:#999}
+.option.correct{background:#e8f5d8;border-color:#5a9e1a;color:#2e6010}
+.option.wrong{background:#fde8e8;border-color:#d84a4a;color:#8f1f1f}
+.option.reveal{background:#e8f5d8;border-color:#5a9e1a;color:#2e6010;opacity:.6}
+.option:disabled{cursor:default}
+.feedback{padding:.65rem 1rem;border-radius:8px;font-size:14px;margin-bottom:.75rem;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#e8f5d8;color:#2e6010}
+.feedback.fail{background:#fde8e8;color:#8f1f1f}
+.next-btn{width:100%;padding:.8rem;border-radius:8px;background:#111;color:#fff;border:none;font-size:15px;cursor:pointer;display:none}
+.next-btn.show{display:block}
+.next-btn:hover{opacity:.85}
+/* Matrix */
+.mgrid{display:grid;gap:5px;width:fit-content;margin:.65rem 0}
+.g2{grid-template-columns:repeat(2,56px)}
+.g3{grid-template-columns:repeat(3,56px)}
+.g4{grid-template-columns:repeat(4,52px)}
+.mcell{width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:.5px solid #ccc;border-radius:7px;font-size:21px;background:#f4f4f4}
+.g4 .mcell{width:52px;height:52px;font-size:16px}
+.mcell.qcell{background:#ececec;border:1.5px dashed #bbb;color:#aaa;font-size:15px}
+/* N-back */
+.nback-arena{display:flex;flex-direction:column;align-items:center;gap:1rem;padding:.5rem 0}
+.nback-grid{display:grid;grid-template-columns:repeat(3,80px);grid-template-rows:repeat(3,80px);gap:6px}
+.ncell{width:80px;height:80px;border-radius:10px;background:#eee;border:.5px solid #ddd;transition:background .1s}
+.ncell.active{background:#333;border-color:#111}
+.nback-letter{font-size:52px;font-weight:300;color:#aaa;min-height:72px;display:flex;align-items:center;justify-content:center;letter-spacing:.1em}
+.nback-btns{display:flex;gap:12px}
+.nback-btn{padding:.6rem 1.8rem;border-radius:8px;border:.5px solid #bbb;background:#fff;font-size:14px;cursor:pointer;transition:all .15s}
+.nback-btn:hover{background:#f0f0f0}
+.nback-btn.pos-btn{border-color:#378add;color:#185fa5}
+.nback-btn.let-btn{border-color:#639922;color:#3b6d11}
+.nback-btn.both-btn{border-color:#d85a30;color:#993c1d}
+.nback-info{font-size:13px;color:#888;text-align:center}
+.nback-progress{font-size:12px;color:#aaa;text-align:center}
+/* Spatial */
+.sgrid{display:grid;gap:3px;margin:.65rem 0}
+.scell{display:flex;align-items:center;justify-content:center;border:1px solid #ddd;border-radius:3px;background:#f9f9f9}
+.scell.filled{background:#333;border-color:#333}
+.scell.qcell{background:#fff;border:2px dashed #bbb;color:#bbb;font-size:12px}
+/* Logic table */
+.ltable{border-collapse:collapse;font-size:13px;margin:.65rem 0}
+.ltable td,.ltable th{border:1px solid #ddd;padding:5px 11px}
+.ltable th{background:#f4f4f4;font-weight:500}
+/* countdown */
+.countdown{font-size:52px;font-weight:300;color:#ccc;text-align:center;padding:1.25rem 0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="title">Fluid IQ Trainer <span style="font-size:12px;color:#aaa">v3</span></div>
+    <div class="streak-info" id="streak-info">streak: 0 in a row</div>
+  </div>
+  <div class="level-badge" id="level-badge">level 1</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">total</div></div>
+  <div class="stat"><div class="stat-val" id="s-correct">0</div><div class="stat-lbl">correct</div></div>
+  <div class="stat"><div class="stat-val" id="s-pct">—</div><div class="stat-lbl">accuracy</div></div>
+  <div class="stat"><div class="stat-val" id="s-streak">0</div><div class="stat-lbl">best streak</div></div>
+</div>
+
+<div class="weak-bar">
+  <div class="weak-item"><div class="weak-fill" id="wf-matrix" style="width:0%"></div><div class="weak-label">matrices</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-sequence" style="width:0%"></div><div class="weak-label">sequences</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-analogy" style="width:0%"></div><div class="weak-label">analogies</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-memory" style="width:0%"></div><div class="weak-label">memory</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-nback" style="width:0%"></div><div class="weak-label">n-back</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-spatial" style="width:0%"></div><div class="weak-label">spatial</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-logic" style="width:0%"></div><div class="weak-label">logic</div></div>
+  <div class="weak-item"><div class="weak-fill" id="wf-syllogism" style="width:0%"></div><div class="weak-label">syllogisms</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setCat('all',this)">all</button>
+  <button class="tab" onclick="setCat('matrix',this)">matrices</button>
+  <button class="tab" onclick="setCat('sequence',this)">sequences</button>
+  <button class="tab" onclick="setCat('analogy',this)">analogies</button>
+  <button class="tab" onclick="setCat('memory',this)">memory</button>
+  <button class="tab" onclick="setCat('nback',this)">dual n-back ★</button>
+  <button class="tab" onclick="setCat('spatial',this)">spatial</button>
+  <button class="tab" onclick="setCat('logic',this)">logic</button>
+  <button class="tab" onclick="setCat('syllogism',this)">syllogisms</button>
+</div>
+
+<div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+<div class="qcard" id="qcard"></div>
+<div class="feedback" id="feedback"></div>
+<div class="options" id="options"></div>
+<button class="next-btn" id="next-btn" onclick="nextQ()">next question →</button>
+
+<script>
+const S={
+  total:0,correct:0,streak:0,best:0,level:1,cat:'all',
+  weak:{matrix:0,sequence:0,analogy:0,memory:0,nback:0,spatial:0,logic:0,syllogism:0},
+  weakT:{matrix:0,sequence:0,analogy:0,memory:0,nback:0,spatial:0,logic:0,syllogism:0},
+  answered:false,timerInt:null,timeLeft:0,
+  memPhase:false,memSeq:[],curCat:'',curCorrect:'',
+  nb:null
+};
+
+const SHAPES=['●','■','▲','◆','★','⬟','⬡','○','□','⬤','▼','◀','▶','◉','⬛','⬕','⊕','⊗'];
+const LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ'.split('');
+const NS=['BLIM','FLORP','ZANT','MOVA','TREX','KLUV','DORN','SPAK','VETH','WULD','PRIX','GROF','SNUK','BELD','FLIX','QUAT','ZOID','MURB','DROX','KLEF','BRIX','VORP','SNEF','TALD','WUFT','PLEX','DRIF','GLOM','KRAD','NUVE'];
+
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[rnd(0,a.length-1)];
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=rnd(0,i);[b[i],b[j]]=[b[j],b[i]]}return b}
+
+function getTime(){return S.level<=2?30:S.level<=4?25:S.level<=6?20:S.level<=8?15:12}
+
+function startTimer(){
+  clearInterval(S.timerInt);
+  S.timeLeft=getTime();
+  const f=document.getElementById('timer-fill');
+  f.style.width='100%';f.style.background='#111';
+  S.timerInt=setInterval(()=>{
+    S.timeLeft-=0.1;
+    const pct=Math.max(0,S.timeLeft/getTime()*100);
+    f.style.width=pct+'%';
+    if(S.timeLeft<=5)f.style.background='#d84a4a';
+    if(S.timeLeft<=0&&!S.answered){clearInterval(S.timerInt);timeOut();}
+  },100);
+}
+
+function timeOut(){
+  S.answered=true;S.total++;S.streak=0;
+  S.weak[S.curCat]++;S.weakT[S.curCat]++;
+  updateStats();
+  const fb=document.getElementById('feedback');
+  fb.textContent='⏱ Time\'s up!';fb.className='feedback show fail';
+  document.querySelectorAll('.option').forEach(b=>b.disabled=true);
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function setCat(cat,el){
+  S.cat=cat;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(el)el.classList.add('active');
+  nextQ();
+}
+
+function pickCat(){
+  if(S.cat!=='all')return S.cat;
+  const cats=['matrix','sequence','analogy','memory','nback','spatial','logic','syllogism'];
+  const w=cats.map(c=>1+S.weak[c]*2);
+  const t=w.reduce((a,b)=>a+b,0);
+  let r=Math.random()*t;
+  for(let i=0;i<cats.length;i++){r-=w[i];if(r<=0)return cats[i];}
+  return pick(cats);
+}
+
+// ══════════════════════════════════════════════════════
+// DUAL N-BACK — the gold standard for fluid IQ training
+// ══════════════════════════════════════════════════════
+
+const NB={
+  n:2,trial:0,maxTrials:15,
+  positions:[],letters:[],
+  posHistory:[],letHistory:[],
+  posCorrect:0,letCorrect:0,posTotal:0,letTotal:0,
+  currentPos:-1,currentLet:'',
+  waitingAnswer:false,
+  userMarkedPos:false,userMarkedLet:false,
+  interval:null,phase:'show'
+};
+
+function startNBack(){
+  clearInterval(S.timerInt);
+  S.answered=false;
+  S.curCat='nback';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('next-btn').classList.remove('show');
+  document.getElementById('options').innerHTML='';
+  document.getElementById('timer-fill').style.width='100%';
+  document.getElementById('timer-fill').style.background='#111';
+
+  const lvl=S.level;
+  NB.n=lvl<=2?1:lvl<=4?2:lvl<=6?3:4;
+  NB.trial=0;NB.maxTrials=10+NB.n*2;
+  NB.posHistory=[];NB.letHistory=[];
+  NB.posCorrect=0;NB.letCorrect=0;NB.posTotal=0;NB.letTotal=0;
+
+  renderNBackUI();
+  runNBackTrial();
+}
+
+function renderNBackUI(){
+  const n=NB.n;
+  document.getElementById('qcard').innerHTML=`
+    <div class="q-type">dual n-back — ${n}-back (gold standard for fluid IQ)</div>
+    <div class="nback-arena">
+      <div class="nback-info">Remember the position and letter from <strong>${n}</strong> steps ago.<br>Press the button when they match.</div>
+      <div class="nback-grid" id="nb-grid">
+        ${Array.from({length:9},(_,i)=>`<div class="ncell" id="nc${i}"></div>`).join('')}
+      </div>
+      <div class="nback-letter" id="nb-letter">—</div>
+      <div class="nback-btns">
+        <button class="nback-btn pos-btn" id="nb-pos-btn" onclick="markPos()">📍 Position</button>
+        <button class="nback-btn let-btn" id="nb-let-btn" onclick="markLet()">🔤 Letter</button>
+        <button class="nback-btn both-btn" id="nb-both-btn" onclick="markBoth()">✦ Both</button>
+      </div>
+      <div class="nback-progress" id="nb-prog">step ${NB.trial}/${NB.maxTrials}</div>
+    </div>
+  `;
+}
+
+function scoreCurrentTrial(){
+  // Only score trials where n-back comparison is valid
+  if(NB.trial <= NB.n) return;
+  NB.posTotal++;
+  NB.letTotal++;
+  // The correct answer is: does current stimulus match the one n steps ago?
+  const correctPos = (NB.posHistory[NB.posHistory.length-1] === NB.posHistory[NB.posHistory.length-1-NB.n]);
+  const correctLet = (NB.letHistory[NB.letHistory.length-1] === NB.letHistory[NB.letHistory.length-1-NB.n]);
+  if(NB.userMarkedPos === correctPos) NB.posCorrect++;
+  if(NB.userMarkedLet === correctLet) NB.letCorrect++;
+
+  // Brief visual feedback: green = correct response, red = wrong
+  const bp=document.getElementById('nb-pos-btn');
+  const bl=document.getElementById('nb-let-btn');
+  if(bp) bp.style.background = (NB.userMarkedPos===correctPos) ? '#d4f5cc' : '#fde8e8';
+  if(bl) bl.style.background = (NB.userMarkedLet===correctLet) ? '#d4f5cc' : '#fde8e8';
+}
+
+function resetNBackBtnVisuals(){
+  const bp=document.getElementById('nb-pos-btn');
+  const bl=document.getElementById('nb-let-btn');
+  const bb=document.getElementById('nb-both-btn');
+  if(bp)bp.style.background='#fff';
+  if(bl)bl.style.background='#fff';
+  if(bb)bb.style.background='#fff';
+}
+
+function runNBackTrial(){
+  if(NB.trial>=NB.maxTrials){
+    // Score the last trial then end
+    scoreCurrentTrial();
+    endNBack();return;
+  }
+
+  // Score the previous trial (if any) before moving on
+  if(NB.trial > 0) scoreCurrentTrial();
+
+  NB.trial++;
+  NB.userMarkedPos=false;
+  NB.userMarkedLet=false;
+  resetNBackBtnVisuals();
+
+  clearGridHighlight();
+  document.getElementById('nb-letter').textContent='—';
+  document.getElementById('nb-prog').textContent=`step ${NB.trial}/${NB.maxTrials}`;
+
+  const canMatch = NB.posHistory.length >= NB.n;
+  const shouldMatchPos = canMatch && Math.random() < 0.35;
+  const shouldMatchLet = canMatch && Math.random() < 0.35;
+
+  const availLetters='BCDFGHJKLMNPQRST'.split('');
+  let pos, letter;
+
+  if(shouldMatchPos){
+    pos = NB.posHistory[NB.posHistory.length - NB.n];
+  } else {
+    let tries=0;
+    do{ pos=rnd(0,8); tries++; }
+    while(tries<20 && NB.posHistory.length>0 && pos===NB.posHistory[NB.posHistory.length-1]);
+    // Prevent accidental n-back match when we didn't intend one
+    if(canMatch && pos===NB.posHistory[NB.posHistory.length-NB.n]){
+      pos=(pos+rnd(1,8))%9;
+    }
+  }
+
+  if(shouldMatchLet){
+    letter = NB.letHistory[NB.letHistory.length - NB.n];
+  } else {
+    let tries=0;
+    do{ letter=pick(availLetters); tries++; }
+    while(tries<20 && NB.letHistory.length>0 && letter===NB.letHistory[NB.letHistory.length-1]);
+    // Prevent accidental n-back match
+    if(canMatch && letter===NB.letHistory[NB.letHistory.length-NB.n]){
+      const others=availLetters.filter(l=>l!==letter&&(NB.letHistory.length===0||l!==NB.letHistory[NB.letHistory.length-1]));
+      if(others.length>0) letter=pick(others);
+    }
+  }
+
+  NB.posHistory.push(pos);
+  NB.letHistory.push(letter);
+
+  // Show stimulus
+  document.getElementById('nc'+pos).classList.add('active');
+  document.getElementById('nb-letter').textContent=letter;
+
+  // Buttons only active when n-back comparison is possible
+  setNBackBtnsEnabled(NB.trial > NB.n);
+
+  clearTimeout(NB.interval);
+  // Stimulus on for 2s, then 600ms response window after it disappears, then next trial
+  NB.interval=setTimeout(()=>{
+    clearGridHighlight();
+    document.getElementById('nb-letter').textContent='—';
+    // Response window: buttons stay active 600ms after stimulus disappears
+    NB.interval=setTimeout(()=>{
+      setNBackBtnsEnabled(false);
+      NB.interval=setTimeout(runNBackTrial, 200);
+    }, 600);
+  }, 2000);
+}
+
+function clearGridHighlight(){
+  for(let i=0;i<9;i++)document.getElementById('nc'+i)&&document.getElementById('nc'+i).classList.remove('active');
+}
+
+function setNBackBtnsEnabled(en){
+  ['nb-pos-btn','nb-let-btn','nb-both-btn'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(b)b.disabled=!en;
+  });
+}
+
+function markPos(){
+  NB.userMarkedPos=!NB.userMarkedPos;
+  const b=document.getElementById('nb-pos-btn');
+  if(b)b.style.background=NB.userMarkedPos?'#d4edff':'#fff';
+}
+function markLet(){
+  NB.userMarkedLet=!NB.userMarkedLet;
+  const b=document.getElementById('nb-let-btn');
+  if(b)b.style.background=NB.userMarkedLet?'#d4f5cc':'#fff';
+}
+function markBoth(){NB.userMarkedPos=true;NB.userMarkedLet=true;
+  const bp=document.getElementById('nb-pos-btn');
+  const bl=document.getElementById('nb-let-btn');
+  const bb=document.getElementById('nb-both-btn');
+  if(bp)bp.style.background='#d4edff';
+  if(bl)bl.style.background='#d4f5cc';
+  if(bb)bb.style.background='#ffe8d4';
+}
+
+function endNBack(){
+  clearTimeout(NB.interval);
+  clearGridHighlight();
+  S.total++;
+  const posAcc=NB.posTotal>0?NB.posCorrect/NB.posTotal:0;
+  const letAcc=NB.letTotal>0?NB.letCorrect/NB.letTotal:0;
+  const overall=(posAcc+letAcc)/2;
+  const ok=overall>=0.7;
+
+  if(ok){
+    S.correct++;S.streak++;S.best=Math.max(S.best,S.streak);
+    if(S.streak%3===0&&S.streak>0)S.level=Math.min(10,S.level+1);
+  } else {
+    S.streak=0;
+    S.weak.nback++;S.weakT.nback++;
+    if(S.level>1)S.level=Math.max(1,S.level-1);
+  }
+  updateStats();updateWeakBars();
+
+  const fb=document.getElementById('feedback');
+  fb.innerHTML=`${ok?'✓':'✗'} N-back complete! Position: <strong>${Math.round(posAcc*100)}%</strong> correct · Letter: <strong>${Math.round(letAcc*100)}%</strong> correct`;
+  fb.className='feedback show '+(ok?'ok':'fail');
+  document.getElementById('qcard').innerHTML=`
+    <div class="q-type">dual n-back result</div>
+    <div style="padding:1rem 0;font-size:15px;line-height:2">
+      N level: <strong>${NB.n}</strong><br>
+      Overall accuracy: <strong>${Math.round(overall*100)}%</strong><br>
+      ${overall>=0.7?'Excellent! Keep going at a higher level.':'Keep practicing — aim for 70%+ accuracy.'}
+    </div>`;
+  document.getElementById('next-btn').classList.add('show');
+}
+
+// ══════════════════════════════════════════════════════
+// MATRICES
+// ══════════════════════════════════════════════════════
+
+function genMatrix(){
+  const v=[mxSimple,mx3x3,mx3x3Colour,mx4x4,mxRule,mxLetter,mxNumber];
+  const l=S.level;
+  if(l<=2)return mxSimple();
+  if(l<=4)return pick([mxSimple,mx3x3,mxLetter])();
+  if(l<=6)return pick([mx3x3,mx3x3Colour,mx4x4,mxRule,mxLetter])();
+  return pick(v)();
+}
+
+function mxSimple(){
+  const sh=shuffle(SHAPES).slice(0,6);
+  return mk('matrix','matrices 2×2','Which shape is missing?',
+    `<div class="mgrid g2">${[sh[0],sh[1],sh[2]].map(s=>`<div class="mcell">${s}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    sh[3],shuffle([sh[3],sh[4],sh[5],pick(SHAPES.filter(s=>!sh.includes(s)))]));
+}
+
+function mx3x3(){
+  const b=rnd(0,SHAPES.length-12);
+  const sh=SHAPES.slice(b,b+12);
+  const cells=Array.from({length:8},(_,i)=>sh[i%sh.length]);
+  const ans=sh[8%sh.length];
+  const wr=shuffle(SHAPES.filter(s=>!cells.includes(s)&&s!==ans)).slice(0,3);
+  return mk('matrix','matrices 3×3','Which shape is missing?',
+    `<div class="mgrid g3">${cells.map(c=>`<div class="mcell">${c}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    ans,shuffle([ans,...wr]));
+}
+
+function mx3x3Colour(){
+  const em=['🔴','🔵','🟡','🟢','🟠','🟣','⚫','⚪'];
+  const s=shuffle(em).slice(0,3);
+  const p=[s[0],s[1],s[2],s[1],s[2],s[0],s[2],s[0]];
+  const ans=s[1];
+  const wr=shuffle(em.filter(e=>!s.includes(e))).slice(0,3);
+  return mk('matrix','matrices — color pattern','Which symbol is missing?',
+    `<div class="mgrid g3">${p.map(c=>`<div class="mcell">${c}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    ans,shuffle([ans,...wr.slice(0,3)]));
+}
+
+function mx4x4(){
+  const s=shuffle(SHAPES).slice(0,4);
+  const rows=[
+    [s[0],s[1],s[2],s[3]],
+    [s[1],s[2],s[3],s[0]],
+    [s[2],s[3],s[0],s[1]],
+    [s[3],s[0],s[1]]
+  ];
+  const ans=s[2];
+  const wr=shuffle(SHAPES.filter(x=>!s.includes(x))).slice(0,3);
+  return mk('matrix','matrices 4×4 — rotation pattern','Which shape is missing?',
+    `<div class="mgrid g4">${rows.slice(0,3).flat().map(c=>`<div class="mcell">${c}</div>`).join('')}${rows[3].map(c=>`<div class="mcell">${c}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    ans,shuffle([ans,...wr]));
+}
+
+function mxRule(){
+  const ops=[{s:'+',f:(a,b)=>a+b},{s:'−',f:(a,b)=>a-b},{s:'×',f:(a,b)=>a*b}];
+  const op=pick(ops);
+  const a=rnd(1,5),b=rnd(1,5);
+  const r1=op.f(a,b),r2=op.f(a+1,b+1),ans=op.f(a+2,b);
+  const wr=[ans+1,ans-1,ans+2].filter(x=>x!==ans).slice(0,3);
+  return mk('matrix','matrices — operation rule','Each row follows the same rule. Which number is missing?',
+    `<div class="mgrid g3"><div class="mcell">${a}</div><div class="mcell">${b}</div><div class="mcell">${r1}</div><div class="mcell">${a+1}</div><div class="mcell">${b+1}</div><div class="mcell">${r2}</div><div class="mcell">${a+2}</div><div class="mcell">${b}</div><div class="mcell qcell">?</div></div>`,
+    String(ans),shuffle([String(ans),...wr.map(String)]));
+}
+
+function mxLetter(){
+  const s=rnd(0,18);
+  const row1=[LETTERS[s],LETTERS[s+1],LETTERS[s+2]];
+  const row2=[LETTERS[(s+3)%24],LETTERS[(s+4)%24],LETTERS[(s+5)%24]];
+  const row3=[LETTERS[(s+6)%24],LETTERS[(s+7)%24]];
+  const ans=LETTERS[(s+8)%24];
+  const wr=shuffle(LETTERS.filter(l=>l!==ans)).slice(0,3);
+  return mk('matrix','matrices — letters','Which letter is missing?',
+    `<div class="mgrid g3">${[...row1,...row2,...row3].map(c=>`<div class="mcell">${c}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    ans,shuffle([ans,...wr]));
+}
+
+function mxNumber(){
+  const base=rnd(1,5),step=rnd(1,3);
+  const grid=[base,base+step,base+2*step,base+step,base+2*step,base+3*step,base+2*step,base+3*step];
+  const ans=base+4*step;
+  const wr=[ans+step,ans-step,ans+2*step].map(String);
+  return mk('matrix','matrices — number pattern','Which number is missing?',
+    `<div class="mgrid g3">${grid.map(n=>`<div class="mcell">${n}</div>`).join('')}<div class="mcell qcell">?</div></div>`,
+    String(ans),shuffle([String(ans),...wr]));
+}
+
+// ══════════════════════════════════════════════════════
+// SEQUENCES
+// ══════════════════════════════════════════════════════
+
+function genSequence(){
+  const v=[sqArith,sqGeo,sqFib,sqAlt,sqSq,sqPrime,sqMix,sqLet,sqShape,sqTriang,sqPow];
+  const l=S.level;
+  if(l<=2)return pick([sqArith,sqGeo])();
+  if(l<=4)return pick([sqArith,sqGeo,sqFib,sqAlt,sqLet])();
+  if(l<=6)return pick([sqFib,sqAlt,sqSq,sqPrime,sqLet,sqShape])();
+  return pick(v)();
+}
+
+function mkSeq(label,seq,ans){
+  const wr=[ans+1,ans-1,ans+2,ans-2,ans+3].filter(x=>x!==ans).slice(0,3);
+  return mk('sequence',`sequences — ${label}`,'Which element comes next?',
+    `<span style="font-size:19px;font-weight:500;letter-spacing:.08em">${seq.join(' → ')} → <span style="color:#bbb">?</span></span>`,
+    String(ans),shuffle([String(ans),...wr.map(String)]));
+}
+
+function sqArith(){const s=rnd(1,10),d=rnd(2,9),n=4+Math.min(S.level,4);return mkSeq('arithmetic',Array.from({length:n},(_,i)=>s+d*i),s+d*n);}
+function sqGeo(){const s=rnd(1,4),r=rnd(2,3),n=4;return mkSeq('geometric',Array.from({length:n},(_,i)=>s*Math.pow(r,i)),s*Math.pow(r,n));}
+function sqFib(){const a=rnd(1,5),b=rnd(1,5);const s=[a,b];for(let i=2;i<7;i++)s.push(s[i-1]+s[i-2]);return mkSeq('fibonacci',s.slice(0,6),s[6]);}
+function sqAlt(){const a=rnd(1,10),da=rnd(2,5),b=rnd(50,100),db=rnd(5,15);const s=[a,b,a+da,b+db,a+2*da,b+2*db];return mkSeq('alternating (two rules)',s,a+3*da);}
+function sqSq(){const s=rnd(1,4);return mkSeq('squared',Array.from({length:5},(_,i)=>Math.pow(s+i,2)),Math.pow(s+5,2));}
+function sqTriang(){const t=n=>n*(n+1)/2;return mkSeq('triangular',Array.from({length:5},(_,i)=>t(i+1)),t(6));}
+function sqPow(){const b=rnd(2,3);return mkSeq(`powers of ${b}`,Array.from({length:5},(_,i)=>Math.pow(b,i+1)),Math.pow(b,6));}
+function sqPrime(){const pr=[2,3,5,7,11,13,17,19,23,29,31,37];const s=rnd(0,4);return mkSeq('prime numbers',pr.slice(s,s+5),pr[s+5]);}
+function sqMix(){const s=rnd(1,5),d=rnd(1,3);const seq=Array.from({length:5},(_,i)=>s+d*i+i*i);const ans=s+d*5+25;return mkSeq('quadratic-linear',seq,ans);}
+function sqLet(){const st=rnd(0,15),step=rnd(1,4);const s=Array.from({length:5},(_,i)=>LETTERS[(st+step*i)%LETTERS.length]);const ans=LETTERS[(st+step*5)%LETTERS.length];const wr=shuffle(LETTERS.filter(l=>l!==ans)).slice(0,3);return mk('sequence','sequences — letters','Which letter comes next?',`<span style="font-size:22px;font-weight:500;letter-spacing:.15em">${s.join('  ')}  <span style="color:#bbb">?</span></span>`,ans,shuffle([ans,...wr]));}
+function sqShape(){const s=shuffle(SHAPES).slice(0,3);const seq=[s[0],s[1],s[2],s[0],s[1],s[2],s[0],s[1]];const ans=s[2];const wr=shuffle(SHAPES.filter(x=>!s.includes(x))).slice(0,3);return mk('sequence','sequences — shapes','Which shape comes next?',`<span style="font-size:26px;letter-spacing:.1em">${seq.join('  ')}  <span style="color:#bbb">?</span></span>`,ans,shuffle([ans,...wr]));}
+
+// ══════════════════════════════════════════════════════
+// ANALOGIES
+// ══════════════════════════════════════════════════════
+
+function genAnalogy(){
+  const v=[anSimple,anOpposite,anPart,anFunction,anCause,anCategory,anDegree,anAbstract,anProcess,anNonsense];
+  const l=S.level;
+  if(l<=2)return pick([anSimple,anOpposite])();
+  if(l<=5)return pick([anSimple,anOpposite,anPart,anFunction,anCause])();
+  if(l<=7)return pick([anPart,anFunction,anCause,anCategory,anDegree,anAbstract])();
+  return pick(v)();
+}
+
+function mkAn(label,q,ans,wr){return mk('analogy',`analogies — ${label}`,'Complete the analogy:',`<span style="font-size:17px;font-weight:500">${q} &nbsp;=&nbsp; ?</span>`,ans,shuffle([ans,...wr.slice(0,3)]));}
+
+function anSimple(){
+  const p=[
+    {q:'child → adult',a:'puppy → dog',w:['cat → dog','dog → puppy','puppy → cat']},
+    {q:'car → gasoline',a:'body → food',w:['water → body','food → car','body → water']},
+    {q:'book → author',a:'painting → painter',w:['brush → painting','museum → painter','author → painting']},
+    {q:'captain → ship',a:'pilot → airplane',w:['airplane → captain','pilot → ship','ship → pilot']},
+    {q:'fish → water',a:'bird → air',w:['water → fish','bird → fish','ground → bird']},
+    {q:'school → learning',a:'hospital → healing',w:['doctor → school','hospital → school','learning → hospital']},
+    {q:'leg → walking',a:'hand → grasping',w:['hand → leg','walking → running','finger → hand']},
+    {q:'seed → plant',a:'egg → bird',w:['plant → seed','nest → egg','bird → seed']},
+  ];
+  const a=pick(p);return mkAn('basic',a.q,a.a,a.w);
+}
+
+function anOpposite(){
+  const p=[
+    {q:'hot → cold',a:'high → low',w:['cold → hot','high → deep','low → high']},
+    {q:'darkness → light',a:'silence → noise',w:['light → dark','noise → music','silence → music']},
+    {q:'question → answer',a:'problem → solution',w:['answer → question','solution → answer','problem → question']},
+    {q:'beginning → end',a:'entrance → exit',w:['end → beginning','exit → entrance','entrance → beginning']},
+    {q:'fast → slow',a:'loud → quiet',w:['quiet → loud','slow → fast','loud → fast']},
+  ];
+  const a=pick(p);return mkAn('opposites',a.q,a.a,a.w);
+}
+
+function anPart(){
+  const p=[
+    {q:'finger → hand',a:'leaf → tree',w:['tree → forest','branch → leaf','hand → body']},
+    {q:'wheel → car',a:'wing → airplane',w:['airplane → engine','wing → bird','engine → wheel']},
+    {q:'key → keyboard',a:'page → book',w:['book → text','keyboard → screen','page → letter']},
+    {q:'petal → flower',a:'feather → bird',w:['bird → nest','flower → scent','strand → hair']},
+  ];
+  const a=pick(p);return mkAn('part and whole',a.q,a.a,a.w);
+}
+
+function anFunction(){
+  const p=[
+    {q:'thermometer → temperature',a:'clock → time',w:['temperature → heat','clock → minute','compass → clock']},
+    {q:'microscope → small',a:'telescope → far',w:['far → near','small → invisible','telescope → microscope']},
+    {q:'filter → impurities',a:'brake → speed',w:['speed → acceleration','filter → water','brake → ground']},
+    {q:'medicine → illness',a:'umbrella → rain',w:['rain → cloud','illness → virus','medicine → tablet']},
+  ];
+  const a=pick(p);return mkAn('function and purpose',a.q,a.a,a.w);
+}
+
+function anCause(){
+  const p=[
+    {q:'rain → wet',a:'sun → warm',w:['wet → cold','warm → hot','rain → cold']},
+    {q:'training → strength',a:'learning → knowledge',w:['knowledge → wisdom','strength → training','learning → strength']},
+    {q:'fire → ash',a:'explosion → destruction',w:['ash → smoke','destruction → ash','smoke → fire']},
+    {q:'hunger → eating',a:'thirst → drinking',w:['drinking → eating','eating → thirst','hunger → thirst']},
+  ];
+  const a=pick(p);return mkAn('cause and effect',a.q,a.a,a.w);
+}
+
+function anCategory(){
+  const p=[
+    {q:'labrador → dog',a:'siberian tiger → cat',w:['tiger → lion','cat → tiger','siberian tiger → cub']},
+    {q:'walnut → tree',a:'mushroom → fungus',w:['fungus → plant','walnut → plant','mushroom → plant']},
+    {q:'square → quadrilateral',a:'triangle → polygon',w:['polygon → square','quadrilateral → circle','triangle → square']},
+  ];
+  const a=pick(p);return mkAn('category and example',a.q,a.a,a.w);
+}
+
+function anDegree(){
+  const p=[
+    {q:'warm → hot',a:'cold → freezing',w:['hot → cold','freezing → cold','warm → freezing']},
+    {q:'tired → exhausted',a:'angry → furious',w:['furious → sad','angry → tired','furious → angry']},
+    {q:'little → none',a:'much → too much',w:['none → little','too much → much','little → much']},
+  ];
+  const a=pick(p);return mkAn('degree',a.q,a.a,a.w);
+}
+
+function anAbstract(){
+  const p=[
+    {q:'freedom → cage',a:'knowledge → ignorance',w:['ignorance → stupidity','cage → confinement','freedom → knowledge']},
+    {q:'chaos → order',a:'entropy → organization',w:['order → laws','organization → entropy','chaos → entropy']},
+    {q:'hypothesis → proof',a:'blueprint → construction',w:['proof → theory','construction → demolition','hypothesis → blueprint']},
+  ];
+  const a=pick(p);return mkAn('abstract',a.q,a.a,a.w);
+}
+
+function anProcess(){
+  const p=[
+    {q:'chef → cooking → food',a:'sculptor → sculpting → statue',w:['statue → sculptor → sculpting','sculpting → statue → sculptor','sculptor → statue → sculpting']},
+    {q:'seed → growth → tree',a:'egg → incubation → bird',w:['bird → nest → egg','egg → bird → nest','growth → seed → tree']},
+  ];
+  const a=pick(p);
+  return mk('analogy','analogies — process','Complete the process analogy:',`<span style="font-size:16px;font-weight:500">${a.q} &nbsp;=&nbsp; ?</span>`,a.a,shuffle([a.a,...a.w]));
+}
+
+function anNonsense(){
+  const n=shuffle(NS).slice(0,8);
+  const templates=[
+    {q:`${n[0]} → ${n[1]}`,a:`${n[2]} → ${n[3]}`,w:[`${n[3]} → ${n[2]}`,`${n[4]} → ${n[1]}`,`${n[2]} → ${n[4]}`]},
+    {q:`${n[0]} is to ${n[1]} as ${n[2]} is to ?`,a:n[3],w:[n[4],n[5],n[0]]},
+  ];
+  const t=pick(templates);
+  if(t.a&&typeof t.a==='string'&&t.a.includes('→')){
+    return mkAn('abstract relation',t.q,t.a,t.w);
+  }
+  return mk('analogy','analogies — nonsense terms',t.q,`<span style="font-size:17px;font-weight:500">${t.q}</span>`,t.a,shuffle([t.a,...t.w]));
+}
+
+// ══════════════════════════════════════════════════════
+// MEMORY
+// ══════════════════════════════════════════════════════
+
+function genMemory(){
+  const v=[memWords,memNumbers,memShapes,memMath,memPositions,memColors,memSentence];
+  const l=S.level;
+  if(l<=3)return pick([memWords,memNumbers])();
+  if(l<=6)return pick([memWords,memNumbers,memShapes,memMath])();
+  return pick(v)();
+}
+
+function memWords(){
+  const len=2+Math.min(S.level,6);
+  const words=shuffle(['apple','pear','banana','cherry','plum','lemon','orange','grapes','peach','watermelon','strawberry','raspberry','melon','pineapple','mango','kiwi','fig']);
+  if(!S.memPhase){
+    S.memSeq=words.slice(0,len);S.memPhase=true;
+    return showMem('working memory — fruit',`<div style="font-size:17px;font-weight:500;line-height:2.2">${S.memSeq.join(' &nbsp;·&nbsp; ')}</div>`);
+  }
+  S.memPhase=false;
+  const c=pick(S.memSeq);
+  const wr=shuffle(words.filter(x=>!S.memSeq.includes(x))).slice(0,3);
+  return mk('memory','working memory','Which word did you see?','',c,shuffle([c,...wr]));
+}
+
+function memNumbers(){
+  const len=3+Math.min(S.level,5);
+  if(!S.memPhase){
+    S.memSeq=Array.from({length:len},()=>rnd(10,99));S.memPhase=true;
+    return showMem('working memory — numbers',`<div style="font-size:26px;font-weight:500;letter-spacing:.15em;line-height:2">${S.memSeq.join('  ')}</div>`);
+  }
+  S.memPhase=false;
+  const idx=rnd(0,S.memSeq.length-1);
+  const c=String(S.memSeq[idx]);
+  const wr=[String(S.memSeq[idx]+1),String(S.memSeq[idx]-1),String(S.memSeq[idx]+10)];
+  return mk('memory','working memory',`Which number was at position <strong>${idx+1}</strong>?`,'',c,shuffle([c,...wr]));
+}
+
+function memShapes(){
+  const shapes=shuffle(SHAPES).slice(0,4);
+  const len=4+Math.min(S.level,3);
+  if(!S.memPhase){
+    S.memSeq=Array.from({length:len},()=>pick(shapes));S.memPhase=true;
+    return showMem('working memory — shapes',`<span style="font-size:30px;letter-spacing:.2em">${S.memSeq.join('  ')}</span>`);
+  }
+  S.memPhase=false;
+  const c=pick(S.memSeq);
+  const wr=shuffle(SHAPES.filter(s=>!S.memSeq.includes(s))).slice(0,3);
+  return mk('memory','working memory','Which shape did you see in the sequence?','',c,shuffle([c,...wr]));
+}
+
+function memMath(){
+  const ops=[{s:'+',f:(a,b)=>a+b},{s:'−',f:(a,b)=>a-b},{s:'×',f:(a,b)=>a*b}];
+  const op=pick(ops);
+  const a=rnd(2,15),b=rnd(2,9);
+  const res=op.f(a,b);
+  if(!S.memPhase){
+    S.memSeq=[a,b,res,op.s];S.memPhase=true;
+    return showMem('working memory + calculation',`<span style="font-size:32px;font-weight:500">${a} ${op.s} ${b}</span>`);
+  }
+  S.memPhase=false;
+  const c=String(res);
+  const wr=[String(res+1),String(res-1),String(res+2)];
+  return mk('memory','working memory','What was the result?','',c,shuffle([c,...wr]));
+}
+
+function memPositions(){
+  const grid=5,count=2+Math.min(S.level,4);
+  if(!S.memPhase){
+    const pos=shuffle(Array.from({length:grid*grid},(_,i)=>i)).slice(0,count);
+    S.memSeq=pos;S.memPhase=true;
+    let cells='';
+    for(let i=0;i<grid*grid;i++)cells+=`<div class="scell${pos.includes(i)?' filled':''}" style="width:36px;height:36px"></div>`;
+    return showMem('working memory — positions',`<div class="sgrid" style="grid-template-columns:repeat(${grid},36px);gap:3px;margin-top:.5rem">${cells}</div>`);
+  }
+  S.memPhase=false;
+  const ti=rnd(0,grid*grid-1);
+  const c=S.memSeq.includes(ti)?'Yes':'No';
+  let cells='';
+  for(let i=0;i<grid*grid;i++)cells+=i===ti?`<div class="scell qcell" style="width:36px;height:36px">?</div>`:`<div class="scell" style="width:36px;height:36px"></div>`;
+  return mk('memory','working memory','Was this square filled?',`<div class="sgrid" style="grid-template-columns:repeat(${grid},36px);gap:3px;margin-top:.5rem">${cells}</div>`,c,['Yes','No']);
+}
+
+function memColors(){
+  const colors=['red','blue','green','yellow','orange','purple','white','black'];
+  const len=3+Math.min(S.level,4);
+  const seq=shuffle([...colors]).slice(0,len);
+  if(!S.memPhase){
+    S.memSeq=seq;S.memPhase=true;
+    return showMem('working memory — colors',`<div style="font-size:17px;font-weight:500;line-height:2.2">${seq.join(' · ')}</div>`);
+  }
+  S.memPhase=false;
+  const c=pick(S.memSeq);
+  const wr=shuffle(colors.filter(x=>!S.memSeq.includes(x))).slice(0,3);
+  return mk('memory','working memory','Which color was in the sequence?','',c,shuffle([c,...wr]));
+}
+
+function memSentence(){
+  const sentences=[
+    {s:'The cat sits on the red roof on Wednesday.',q:'On which day?',a:'Wednesday',w:['Monday','Friday','Sunday']},
+    {s:'The blue car is parked in front of the green building number 7.',q:'What is the building number?',a:'7',w:['3','12','5']},
+    {s:'Anna has 3 apples, 5 pears and 2 oranges.',q:'How many pears?',a:'5',w:['3','2','7']},
+    {s:'The train departs at 14:35 from platform 4.',q:'From which platform?',a:'4',w:['2','7','1']},
+  ];
+  const s=pick(sentences);
+  if(!S.memPhase){
+    S.memSeq=[s.a,s.q,s.s];S.memPhase=true;
+    return showMem('working memory — sentence',`<div style="font-size:16px;line-height:1.8;font-style:italic">"${s.s}"</div>`);
+  }
+  S.memPhase=false;
+  return mk('memory','working memory',S.memSeq[1],'',S.memSeq[0],shuffle([S.memSeq[0],...s.w]));
+}
+
+function showMem(label,content){
+  return {type:'memory',showOnly:true,html:`<div class="q-type">${label}</div><div class="q-content">Memorize for <strong>5 seconds</strong>:<br><br>${content}</div>`};
+}
+
+// ══════════════════════════════════════════════════════
+// SPATIAL
+// ══════════════════════════════════════════════════════
+
+function genSpatial(){
+  const v=[spRotation,spMirror,spFold,spUnfold,spCube,spPattern,spClock,spMaze];
+  const l=S.level;
+  if(l<=3)return pick([spRotation,spMirror])();
+  if(l<=6)return pick([spRotation,spMirror,spFold,spPattern,spClock])();
+  return pick(v)();
+}
+
+function spRotation(){
+  const arrows=['→','↗','↑','↖','←','↙','↓','↘'];
+  const degs=[45,90,135,180];
+  const s=rnd(0,7),d=pick(degs);
+  const steps=d/45;
+  const ans=arrows[(s+steps)%8];
+  const wr=shuffle(arrows.filter(a=>a!==ans)).slice(0,3);
+  return mk('spatial','spatial — rotation',`Arrow <strong>${arrows[s]}</strong> rotates <strong>${d}°</strong> clockwise. Result?`,'',ans,shuffle([ans,...wr]));
+}
+
+function spMirror(){
+  const words=['MOTOR','SHIP','IMAGE','MAP','LAMP','BAG','EARTH','FIRE'];
+  const w=pick(words);
+  const mir=w.split('').reverse().join('');
+  const d=[w.slice(1)+w[0],w[0]+w.slice(2)+w[1],w.split('').sort(()=>.5-Math.random()).join('')].filter(x=>x!==mir&&x!==w);
+  return mk('spatial','spatial — mirror','What is the mirror reflection?',`<span style="font-size:24px;font-weight:500;letter-spacing:.15em">${w}</span>`,mir,shuffle([mir,...d.slice(0,3)]));
+}
+
+function spFold(){
+  const f=[
+    {q:'Paper folded once horizontally and once vertically — how many layers?',a:'4',w:['2','3','8']},
+    {q:'Paper folded three times — how many layers?',a:'8',w:['6','4','16']},
+    {q:'A square folded diagonally gives which shape?',a:'isosceles triangle',w:['right triangle','rectangle','trapezoid']},
+    {q:'A rectangle folded in half lengthwise — what is the ratio of sides of the new shape?',a:'1:1',w:['2:1','1:2','4:1']},
+  ];
+  const t=pick(f);
+  return mk('spatial','spatial — folding',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function spUnfold(){
+  const u=[
+    {q:'Folded paper is cut — when unfolded, how many holes do we see?',a:'4',w:['1','2','8']},
+    {q:'Square folded twice, cut at the corner — how many holes when unfolded?',a:'4',w:['1','2','8']},
+  ];
+  const t=pick(u);
+  return mk('spatial','spatial — unfolding',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function spCube(){
+  const c=[
+    {q:'A cube has 6 faces. If we paint all faces and cut it into 27 smaller cubes — how many small cubes have exactly 2 painted faces?',a:'12',w:['8','6','24']},
+    {q:'How many cubes have no painted face in the above situation?',a:'1',w:['0','8','6']},
+    {q:'How many edges does a cube have?',a:'12',w:['6','8','24']},
+    {q:'A cube is rotated 3 times by 90° around the same axis. Where is the top face now?',a:'On the bottom',w:['In front','Behind','On the left side']},
+  ];
+  const t=pick(c);
+  return mk('spatial','spatial — cubes',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function spPattern(){
+  const n=4;
+  const filled=Array.from({length:n*n},()=>Math.random()>.5);
+  const missing=rnd(0,n*n-1);
+  filled[missing]=null;
+  let cells='';
+  filled.forEach((f,i)=>{
+    if(f===null)cells+=`<div class="scell qcell" style="width:38px;height:38px">?</div>`;
+    else cells+=`<div class="scell${f?' filled':''}" style="width:38px;height:38px"></div>`;
+  });
+  const rowIdx=Math.floor(missing/n);
+  const rowFilled=filled.filter((_,i)=>Math.floor(i/n)===rowIdx&&i!==missing&&_===true).length;
+  const c=rowFilled%2===0?'filled':'empty';
+  return mk('spatial','spatial — grid pattern','Each row follows the same parity pattern. Which square is missing?',
+    `<div class="sgrid" style="grid-template-columns:repeat(${n},38px);gap:3px">${cells}</div>`,c,['filled','empty']);
+}
+
+function spClock(){
+  const h=rnd(1,12),m=pick([0,15,30,45]);
+  const add=rnd(1,6)*15;
+  const totalMin=(h*60+m+add)%(12*60);
+  const nh=Math.floor(totalMin/60);
+  const nm=totalMin%60;
+  const fmt=t=>t===0?'12':String(t);
+  const mfmt=m=>m===0?'00':String(m);
+  const ans=`${fmt(nh)}:${mfmt(nm)}`;
+  const wr=[`${fmt((nh+1)%12)}:${mfmt(nm)}`,`${fmt(nh)}:${mfmt((nm+15)%60)}`,`${fmt((nh-1+12)%12)}:${mfmt(nm)}`];
+  return mk('spatial','spatial — clock',`The clock shows <strong>${fmt(h)}:${mfmt(m)}</strong>. Add <strong>${add} minutes</strong>. What is the new time?`,'',ans,shuffle([ans,...wr]));
+}
+
+function spMaze(){
+  const mazes=[
+    {q:'You go NORTH 3 steps, EAST 2, SOUTH 1, WEST 4. Where are you relative to start?',a:'2 west, 2 north',w:['2 west, 1 north','4 west, 3 north','1 west, 2 north']},
+    {q:'Start. Right 3, up 2, left 1, down 1. How many squares right of start are you?',a:'2',w:['3','1','4']},
+    {q:'You head north, turn right, turn right, turn right. Which direction are you facing?',a:'West',w:['North','East','South']},
+  ];
+  const t=pick(mazes);
+  return mk('spatial','spatial — navigation',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+// ══════════════════════════════════════════════════════
+// LOGIC
+// ══════════════════════════════════════════════════════
+
+function genLogic(){
+  const v=[lgRelations,lgIf,lgDeduction,lgSet,lgTable,lgNonsense,lgProp,lgVenn,lgArith,lgPuzzle];
+  const l=S.level;
+  if(l<=3)return pick([lgRelations,lgIf])();
+  if(l<=5)return pick([lgRelations,lgIf,lgDeduction,lgSet,lgTable])();
+  if(l<=7)return pick([lgDeduction,lgSet,lgNonsense,lgProp,lgVenn])();
+  return pick(v)();
+}
+
+function lgRelations(){
+  const names=['Anna','Ivan','Maya','Peter','Sarah','Luke','Nina','Thomas'];
+  const n=shuffle(names).slice(0,3);
+  const type=rnd(0,2);
+  const qs=[
+    {q:`${n[0]} is taller than ${n[1]}. ${n[1]} is taller than ${n[2]}. Who is the shortest?`,a:n[2],w:[n[0],n[1],n[0]+' and '+n[1]]},
+    {q:`${n[0]} is younger than ${n[1]}. ${n[1]} is younger than ${n[2]}. Who is the oldest?`,a:n[2],w:[n[0],n[1],n[0]+' and '+n[2]]},
+    {q:`${n[0]} is heavier than ${n[1]}. ${n[2]} is lighter than ${n[1]}. Order from heaviest.`,a:`${n[0]}, ${n[1]}, ${n[2]}`,w:[`${n[1]}, ${n[0]}, ${n[2]}`,`${n[2]}, ${n[1]}, ${n[0]}`,`${n[0]}, ${n[2]}, ${n[1]}`]},
+  ];
+  const t=qs[type];
+  return mk('logic','logic — relations',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgIf(){
+  const p=[
+    {q:'If it rains, Anna takes an umbrella. It is raining. What do we conclude?',a:'Anna takes an umbrella',w:['It is not raining','Anna does not take an umbrella','Anna does not go out']},
+    {q:'All dogs have tails. Rex is a dog. What do we conclude?',a:'Rex has a tail',w:['Rex has no tail','All tails are dogs','Rex is not a dog']},
+    {q:'If a number is even, it is divisible by 2. The number 16 is even. What follows?',a:'16 is divisible by 2',w:['16 is not divisible by 2','All even numbers are 16','2 is divisible by 16']},
+    {q:'If it snows, school is closed. School is open. What do we know?',a:'It is not snowing',w:['It is snowing','School always operates','Maybe it is snowing']},
+    {q:'Every square is a rectangle. Is every rectangle a square?',a:'No',w:['Yes','Sometimes','Always']},
+    {q:'If A then B. If B then C. Does it hold: if A then C?',a:'Yes',w:['No','Only sometimes','Cannot be concluded']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — conditional reasoning',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgDeduction(){
+  const n=shuffle(NS).slice(0,4);
+  const t=[
+    {p1:`All ${n[0]} are ${n[1]}.`,p2:`All ${n[1]} are ${n[2]}.`,p3:`${n[3]} is a ${n[0]}.`,c:`${n[3]} is a ${n[2]}.`,w:[`${n[3]} is not a ${n[2]}`,`${n[2]} is a ${n[0]}`,`Cannot be concluded`]},
+    {p1:`No ${n[0]} is a ${n[1]}.`,p2:`${n[2]} is a ${n[0]}.`,p3:'',c:`${n[2]} is not a ${n[1]}.`,w:[`${n[2]} is a ${n[1]}`,`${n[0]} is a ${n[1]}`,`Cannot be concluded`]},
+    {p1:`Some ${n[0]} are ${n[1]}.`,p2:`All ${n[1]} are ${n[2]}.`,p3:'',c:`Some ${n[0]} are ${n[2]}.`,w:[`All ${n[0]} are ${n[2]}`,`No ${n[0]} is a ${n[2]}`,`Cannot be concluded`]},
+  ];
+  const x=pick(t);
+  const prems=[x.p1,x.p2,x.p3].filter(Boolean).map(p=>`<strong>Premise:</strong> ${p}`).join('<br>');
+  return mk('logic','logic — deduction with abstract terms',`${prems}<br><br>What necessarily follows?`,'',x.c,shuffle([x.c,...x.w]));
+}
+
+function lgSet(){
+  const p=[
+    {q:'Set A: {1,2,3,4,5}. Set B: {3,4,5,6,7}. How many elements are in the intersection?',a:'3',w:['2','5','7']},
+    {q:'Set X: 5 elements. Set Y: 4 elements. Intersection: 2 elements. Union?',a:'7',w:['9','6','11']},
+    {q:'A number is divisible by 2 and by 3. What is the smallest such number greater than 1?',a:'6',w:['3','4','12']},
+    {q:'A⊆B. B⊆A. What does this mean?',a:'A = B',w:['A is smaller than B','A and B are empty','B is a subset of A but not vice versa']},
+    {q:'The complement of {1,2,3} in {1,2,3,4,5} is?',a:'{4,5}',w:['{1,2,3}','{1,2,3,4,5}','{3,4,5}']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — sets',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgTable(){
+  const people=['Anna','Ivan','Maya','Peter'];
+  const items=shuffle(['cat','dog','fish','rabbit']);
+  const rows=people.map((p,i)=>`<tr><td>${p}</td><td>${items[i]}</td></tr>`).join('');
+  const ap=pick(people);
+  const ans=items[people.indexOf(ap)];
+  const wr=items.filter(x=>x!==ans).slice(0,3);
+  return mk('logic','logic — table',`Which pet does <strong>${ap}</strong> have?`,
+    `<table class="ltable"><tr><th>Person</th><th>Pet</th></tr>${rows}</table>`,ans,shuffle([ans,...wr]));
+}
+
+function lgNonsense(){
+  const n=shuffle(NS).slice(0,5);
+  return mk('logic','logic — abstract relations',
+    `${n[0]} is greater than ${n[1]}. ${n[2]} is less than ${n[1]}. ${n[3]} is greater than ${n[0]}. Who is the greatest?`,
+    '',n[3],shuffle([n[3],n[0],n[1],n[2]]));
+}
+
+function lgProp(){
+  const p=[
+    {q:'It is not true that all kittens are pets. What follows?',a:'There is at least one kitten that is not a pet.',w:['No kitten is a pet','All kittens are wild','Some kittens are pets']},
+    {q:'"If A then B" is false. What do we know?',a:'A is true and B is false.',w:['A is false','B is false','Neither A nor B is true']},
+    {q:'P and Q are both true. Is "P or Q" true?',a:'Yes',w:['No','Only if P=Q','Cannot be known']},
+    {q:'P is false. Is "P and Q" true?',a:'No, regardless of Q.',w:['Yes, if Q is true','Depends on Q','Maybe']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — propositional',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgVenn(){
+  const p=[
+    {q:'All A are B. No B is C. Can something be both A and C?',a:'No',w:['Yes','Maybe','Only if B exists']},
+    {q:'Some X are Y. Some Y are Z. Must something be both X and Z?',a:'Not necessarily',w:['Yes','Certainly not','Depends on the size of sets']},
+    {q:'All doctors are highly educated. Iva is highly educated. Is Iva a doctor?',a:'Not necessarily',w:['Yes','No','Certainly']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — Venn diagrams',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgArith(){
+  const p=[
+    {q:'If we add the first 10 natural numbers, what do we get?',a:'55',w:['45','50','100']},
+    {q:'How many prime numbers are between 10 and 20?',a:'4',w:['3','5','2']},
+    {q:'Which number is both a square and a cube (up to 100)?',a:'64',w:['16','36','81']},
+    {q:'What is 2^10?',a:'1024',w:['512','2048','256']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — mathematical reasoning',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+function lgPuzzle(){
+  const p=[
+    {q:'I have as many brothers as sisters. My sister has twice as many brothers as sisters. How many of us are there in total?',a:'7',w:['5','6','8']},
+    {q:'A farmer has 17 sheep. All but 9 die. How many remain?',a:'9',w:['8','17','0']},
+    {q:'What is the next number: 2, 12, 36, 80, 150, ?',a:'252',w:['210','300','180']},
+    {q:'If 5 machines make 5 bolts in 5 minutes, how many minutes do 100 machines need to make 100 bolts?',a:'5',w:['100','50','1']},
+  ];
+  const t=pick(p);
+  return mk('logic','logic — puzzles',t.q,'',t.a,shuffle([t.a,...t.w]));
+}
+
+// ══════════════════════════════════════════════════════
+// SYLLOGISMS — enhanced version with nonsense terms
+// ══════════════════════════════════════════════════════
+
+function genSyllogism(){
+  const v=[sylBasic,sylNonsense2,sylChain,sylNeg,sylComplex,sylMixed,sylDisjunctive,sylHypothetical];
+  const l=S.level;
+  if(l<=3)return sylBasic();
+  if(l<=5)return pick([sylBasic,sylNonsense2,sylChain])();
+  if(l<=7)return pick([sylNonsense2,sylChain,sylNeg,sylComplex,sylMixed])();
+  return pick(v)();
+}
+
+function sylBasic(){
+  const p=[
+    {p1:'All mammals breathe air.',p2:'A whale is a mammal.',c:'A whale breathes air.',w:['A whale does not breathe air','Mammals live in the sea','A whale is not a mammal']},
+    {p1:'No fish is a mammal.',p2:'A tuna is a fish.',c:'A tuna is not a mammal.',w:['A tuna is a mammal','Fish breathe with lungs','A tuna does not breathe']},
+    {p1:'All fruit trees blossom in spring.',p2:'An apple tree is a fruit tree.',c:'An apple tree blossoms in spring.',w:['An apple tree does not blossom','Spring has no flowers','An apple tree is a shrub']},
+    {p1:'All planets orbit a star.',p2:'Earth is a planet.',c:'Earth orbits a star.',w:['Earth does not orbit','The Sun is a planet','Stars orbit the Earth']},
+    {p1:'No square is a circle.',p2:'This figure is a square.',c:'This figure is not a circle.',w:['This figure is a circle','Squares are round','Circles are squares']},
+  ];
+  const s=pick(p);
+  return mk('syllogism','syllogism — basic',
+    `<strong>P1:</strong> ${s.p1}<br><strong>P2:</strong> ${s.p2}<br><br>What necessarily follows?`,'',s.c,shuffle([s.c,...s.w]));
+}
+
+function sylNonsense2(){
+  const n=shuffle(NS).slice(0,6);
+  const templates=[
+    ()=>({
+      prems:[`All ${n[0]} are ${n[1]}.`,`${n[2]} is a ${n[0]}.`],
+      c:`${n[2]} is a ${n[1]}.`,
+      w:[`${n[2]} is not a ${n[1]}`,`All ${n[1]} are ${n[0]}`,`${n[0]} is a ${n[2]}`]
+    }),
+    ()=>({
+      prems:[`No ${n[0]} is a ${n[1]}.`,`${n[2]} is a ${n[0]}.`],
+      c:`${n[2]} is not a ${n[1]}.`,
+      w:[`${n[2]} is a ${n[1]}`,`${n[1]} is a ${n[0]}`,`Cannot be concluded`]
+    }),
+    ()=>({
+      prems:[`All ${n[0]} are ${n[1]}.`,`All ${n[1]} are ${n[2]}.`,`${n[3]} is a ${n[0]}.`],
+      c:`${n[3]} is a ${n[2]}.`,
+      w:[`${n[3]} is not a ${n[2]}`,`${n[3]} is a ${n[1]}`,`Cannot be concluded`]
+    }),
+    ()=>({
+      prems:[`Some ${n[0]} are ${n[1]}.`,`No ${n[1]} is a ${n[2]}.`],
+      c:`Some ${n[0]} are not ${n[2]}.`,
+      w:[`All ${n[0]} are ${n[2]}`,`No ${n[0]} is a ${n[2]}`,`${n[0]} and ${n[2]} are the same`]
+    }),
+    ()=>({
+      prems:[`All ${n[0]} are ${n[1]} or ${n[2]}.`,`${n[3]} is a ${n[0]}.`,`${n[3]} is not a ${n[1]}.`],
+      c:`${n[3]} is a ${n[2]}.`,
+      w:[`${n[3]} is not a ${n[2]}`,`${n[3]} is a ${n[1]}`,`${n[3]} is not a ${n[0]}`]
+    }),
+  ];
+  const t=pick(templates)();
+  const prems=t.prems.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>');
+  return mk('syllogism','syllogism — nonsense terms (pure logic)',
+    `${prems}<br><br>What <em>necessarily</em> follows?`,'',t.c,shuffle([t.c,...t.w]));
+}
+
+function sylChain(){
+  const n=shuffle(NS).slice(0,6);
+  const chainLen=2+Math.min(Math.floor(S.level/2),3);
+  const chain=n.slice(0,chainLen+2);
+  const prems=[];
+  for(let i=0;i<chainLen;i++)prems.push(`All ${chain[i]} are ${chain[i+1]}.`);
+  prems.push(`${chain[chainLen+1]} is a ${chain[0]}.`);
+  const c=`${chain[chainLen+1]} is a ${chain[chainLen]}.`;
+  const w=[`${chain[chainLen+1]} is not a ${chain[chainLen]}`,`${chain[0]} is a ${chain[chainLen]}`,`Cannot be concluded`];
+  return mk('syllogism','syllogism — chain of reasoning',
+    prems.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>')+'<br><br>What necessarily follows?',
+    '',c,shuffle([c,...w]));
+}
+
+function sylNeg(){
+  const n=shuffle(NS).slice(0,5);
+  const t=[
+    {prems:[`No ${n[0]} is a ${n[1]}.`,`${n[2]} is a ${n[1]}.`],c:`${n[2]} is not a ${n[0]}.`,w:[`${n[2]} is a ${n[0]}`,`${n[1]} is a ${n[0]}`,`Cannot be concluded`]},
+    {prems:[`All ${n[0]} are ${n[1]}.`,`${n[2]} is not a ${n[1]}.`],c:`${n[2]} is not a ${n[0]}.`,w:[`${n[2]} is a ${n[0]}`,`${n[0]} can be ${n[2]}`,`${n[1]} is not a ${n[0]}`]},
+    {prems:[`It is not true that all ${n[0]} are ${n[1]}.`,`${n[2]} is a ${n[0]}.`],c:`It cannot be concluded whether ${n[2]} is a ${n[1]}.`,w:[`${n[2]} is a ${n[1]}`,`${n[2]} is not a ${n[1]}`,`All ${n[0]} are ${n[1]}`]},
+  ];
+  const x=pick(t);
+  return mk('syllogism','syllogism — negations',
+    x.prems.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>')+'<br><br>What necessarily follows?',
+    '',x.c,shuffle([x.c,...x.w]));
+}
+
+function sylComplex(){
+  const n=shuffle(NS).slice(0,7);
+  const prems=[
+    `All ${n[0]} are either ${n[1]} or ${n[2]}.`,
+    `No ${n[1]} is a ${n[3]}.`,
+    `All ${n[2]} are ${n[3]}.`,
+    `${n[4]} is a ${n[0]}.`,
+    `${n[4]} is a ${n[3]}.`
+  ];
+  const c=`${n[4]} is a ${n[2]}.`;
+  const w=[`${n[4]} is a ${n[1]}`,`${n[4]} is not a ${n[0]}`,`Cannot be concluded`];
+  return mk('syllogism','syllogism — complex',
+    prems.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>')+'<br><br>What necessarily follows?',
+    '',c,shuffle([c,...w]));
+}
+
+function sylMixed(){
+  const n=shuffle(NS).slice(0,5);
+  const real=['animals','plants','minerals','metals'];
+  const r=pick(real);
+  return mk('syllogism','syllogism — mixed (real + nonsense)',
+    `<strong>P1:</strong> All ${n[0]} are ${r}.<br><strong>P2:</strong> All ${r} need water.<br><strong>P3:</strong> ${n[1]} is a ${n[0]}.<br><br>What necessarily follows?`,
+    '',`${n[1]} needs water.`,shuffle([`${n[1]} needs water.`,`${n[1]} does not need water.`,`${r} are ${n[0]}.`,`Cannot be concluded`]));
+}
+
+function sylDisjunctive(){
+  const n=shuffle(NS).slice(0,4);
+  const t=[
+    {p:[`${n[0]} is either ${n[1]} or ${n[2]}.`,`${n[0]} is not ${n[1]}.`],c:`${n[0]} is ${n[2]}.`,w:[`${n[0]} is not ${n[2]}`,`${n[0]} is both ${n[1]} and ${n[2]}`,`Cannot be concluded`]},
+    {p:[`Every ${n[0]} is either ${n[1]}, ${n[2]}, or ${n[3]}.`,`This ${n[0]} is neither ${n[1]} nor ${n[2]}.`],c:`This ${n[0]} is ${n[3]}.`,w:[`This ${n[0]} is ${n[1]}`,`This ${n[0]} is not ${n[3]}`,`Cannot be concluded`]},
+  ];
+  const x=pick(t);
+  return mk('syllogism','syllogism — disjunctive',
+    x.p.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>')+'<br><br>What necessarily follows?',
+    '',x.c,shuffle([x.c,...x.w]));
+}
+
+function sylHypothetical(){
+  const n=shuffle(NS).slice(0,4);
+  const t=[
+    {p:[`If ${n[0]}, then ${n[1]}.`,`If ${n[1]}, then ${n[2]}.`,`${n[0]} is.`],c:`${n[2]} is.`,w:[`${n[2]} is not`,`${n[1]} is not`,`Cannot be concluded`]},
+    {p:[`If ${n[0]}, then ${n[1]}.`,`${n[1]} is not.`],c:`${n[0]} is not.`,w:[`${n[0]} is`,`${n[1]} is`,`Cannot be concluded`]},
+    {p:[`If ${n[0]}, then ${n[1]}.`,`${n[0]} is.`,`If ${n[1]}, then ${n[2]} is not.`],c:`${n[2]} is not.`,w:[`${n[2]} is`,`${n[1]} is not`,`Cannot be concluded`]},
+  ];
+  const x=pick(t);
+  return mk('syllogism','syllogism — hypothetical',
+    x.p.map((p,i)=>`<strong>P${i+1}:</strong> ${p}`).join('<br>')+'<br><br>What necessarily follows?',
+    '',x.c,shuffle([x.c,...x.w]));
+}
+
+// ══════════════════════════════════════════════════════
+// ENGINE
+// ══════════════════════════════════════════════════════
+
+function mk(type,label,question,extra,correct,options){
+  return {
+    type,
+    html:`<div class="q-type">${label}</div><div class="q-content">${question}${extra?'<br>'+extra:''}</div>`,
+    correct,options
+  };
+}
+
+function generate(){
+  const cat=pickCat();
+  S.curCat=cat;
+  if(cat==='matrix')return genMatrix();
+  if(cat==='sequence')return genSequence();
+  if(cat==='analogy')return genAnalogy();
+  if(cat==='memory')return genMemory();
+  if(cat==='nback'){startNBack();return null;}
+  if(cat==='spatial')return genSpatial();
+  if(cat==='logic')return genLogic();
+  if(cat==='syllogism')return genSyllogism();
+  return genMatrix();
+}
+
+function nextQ(){
+  clearInterval(S.timerInt);
+  if(NB.interval)clearTimeout(NB.interval);
+  S.answered=false;
+  document.getElementById('options').innerHTML='';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('next-btn').classList.remove('show');
+  document.getElementById('timer-fill').style.width='100%';
+  document.getElementById('timer-fill').style.background='#111';
+
+  const q=generate();
+  if(!q)return;
+
+  document.getElementById('qcard').innerHTML=q.html;
+
+  if(q.showOnly){
+    let t=5;
+    const cd=document.createElement('div');
+    cd.className='countdown';cd.textContent=t;
+    document.getElementById('qcard').appendChild(cd);
+    const iv=setInterval(()=>{
+      t--;cd.textContent=t;
+      if(t<=0){
+        clearInterval(iv);
+        S.answered=false;
+        const q2=generate();
+        if(!q2)return;
+        document.getElementById('qcard').innerHTML=q2.html;
+        renderOpts(q2);
+        startTimer();
+      }
+    },1000);
+    return;
+  }
+  renderOpts(q);
+  startTimer();
+}
+
+function renderOpts(q){
+  if(!q||!q.options)return;
+  const d=document.getElementById('options');
+  d.innerHTML='';
+  q.options.forEach(opt=>{
+    const b=document.createElement('button');
+    b.className='option';b.innerHTML=opt;
+    b.onclick=()=>answer(opt,q.correct,q.type);
+    d.appendChild(b);
+  });
+  S.curCorrect=q.correct;
+}
+
+function answer(chosen,correct,type){
+  if(S.answered)return;
+  S.answered=true;
+  clearInterval(S.timerInt);
+  S.total++;
+  const ok=chosen===correct;
+  if(ok){
+    S.correct++;S.streak++;S.best=Math.max(S.best,S.streak);
+    if(S.streak%5===0&&S.streak>0)S.level=Math.min(10,S.level+1);
+  } else {
+    S.streak=0;
+    S.weak[type]=(S.weak[type]||0)+1;
+    S.weakT[type]=(S.weakT[type]||0)+1;
+    if(S.total>5&&(S.correct/S.total)<0.4&&S.level>1)S.level=Math.max(1,S.level-1);
+  }
+  updateStats();
+  document.querySelectorAll('.option').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===correct||b.innerHTML===correct)b.classList.add(ok?'correct':'reveal');
+    else if((b.textContent===chosen||b.innerHTML===chosen)&&!ok)b.classList.add('wrong');
+  });
+  const fb=document.getElementById('feedback');
+  fb.textContent=ok?('✓ Correct!'+(S.streak>=3?` Streak: ${S.streak} 🔥`:'')):`✗ Incorrect. Correct answer: ${correct}`;
+  fb.className='feedback show '+(ok?'ok':'fail');
+  document.getElementById('next-btn').classList.add('show');
+  updateWeakBars();
+}
+
+function updateStats(){
+  document.getElementById('s-total').textContent=S.total;
+  document.getElementById('s-correct').textContent=S.correct;
+  document.getElementById('s-pct').textContent=S.total>0?Math.round(S.correct/S.total*100)+'%':'—';
+  document.getElementById('s-streak').textContent=S.best;
+  document.getElementById('streak-info').textContent=`streak: ${S.streak} in a row`;
+  document.getElementById('level-badge').textContent=`level ${S.level}`;
+}
+
+function updateWeakBars(){
+  const cats=['matrix','sequence','analogy','memory','nback','spatial','logic','syllogism'];
+  const maxW=Math.max(1,...cats.map(c=>S.weakT[c]));
+  cats.forEach(c=>{
+    const el=document.getElementById('wf-'+c);
+    if(el)el.style.width=Math.round(S.weakT[c]/maxW*100)+'%';
+  });
+}
+
+nextQ();
+</script>
+</body>
+</html>
